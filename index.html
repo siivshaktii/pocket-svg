@@ -1,0 +1,1986 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="theme-color" content="#0d1117" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="PocketSVG" />
+<link rel="manifest" href="./manifest.json" />
+<link rel="apple-touch-icon" href="./icon-180.png" />
+<title>PocketSVG</title>
+<style>
+:root{
+  --bg:#0d1117;--bg-elevated:#161b22;--bg-subtle:#21262d;--border:#30363d;
+  --text:#e6edf3;--text-muted:#8b949e;--accent:#2f81f7;--accent-text:#fff;--danger:#f85149;--warn:#d29922;
+  --syn-tag:#7ee787;--syn-attr:#79c0ff;--syn-str:#a5d6ff;--syn-comment:#8b949e;--syn-kw:#ff7b72;
+  --font-ui:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;
+  --font-mono:ui-monospace,"SF Mono",Menlo,Monaco,Consolas,monospace;
+  --fs:15px;--lh:22px;--gw:40px;
+}
+[data-theme="light"]{
+  --bg:#fff;--bg-elevated:#f6f8fa;--bg-subtle:#eaeef2;--border:#d0d7de;
+  --text:#1f2328;--text-muted:#656d76;--accent:#0969da;--warn:#9a6700;
+  --syn-tag:#116329;--syn-attr:#0550ae;--syn-str:#0a3069;--syn-comment:#6e7781;--syn-kw:#cf222e;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;width:100%;height:100dvh;max-height:100dvh;overflow:hidden;overscroll-behavior:none;background:var(--bg);color:var(--text);font-family:var(--font-ui);font-size:16px;line-height:1.4;-webkit-text-size-adjust:100%}
+button,input{font-family:inherit;font-size:16px;color:inherit}
+button{background:transparent;border:0;padding:0;cursor:pointer;user-select:none;-webkit-user-select:none}
+.hidden{display:none!important}
+.app-shell{display:flex;flex-direction:column;width:100%;height:100dvh;padding:env(safe-area-inset-top,0) env(safe-area-inset-right,0) env(safe-area-inset-bottom,0) env(safe-area-inset-left,0);background:var(--bg);overflow:hidden}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:48px;padding:4px 8px;background:var(--bg-elevated);border-bottom:1px solid var(--border);flex-shrink:0;z-index:20}
+.topbar-left,.topbar-right{display:flex;align-items:center;gap:4px;min-width:0}
+.icon-btn{min-width:40px;min-height:40px;display:inline-flex;align-items:center;justify-content:center;border-radius:9px;color:var(--text);transition:background-color 150ms}
+.icon-btn:active{background:var(--bg-subtle)}
+.icon-btn:disabled{opacity:.35;pointer-events:none}
+.icon-btn[aria-pressed="true"]{background:color-mix(in srgb,var(--accent) 35%,var(--bg-subtle));color:var(--accent-text)}
+.file-badge{display:flex;flex-direction:column;min-width:0;max-width:140px}
+.active-filename{font-size:13px;font-weight:600;font-family:var(--font-mono);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.save-status{font-size:11px;color:var(--text-muted)}
+.segmented{display:grid;grid-template-columns:1fr 1fr;background:var(--bg-subtle);padding:2px;border-radius:9px;border:1px solid var(--border);min-width:120px}
+.segmented.tri{grid-template-columns:1fr 1fr 1fr;width:100%}
+.seg-btn{min-height:36px;padding:0 10px;font-size:13px;font-weight:600;border-radius:7px;color:var(--text-muted);transition:background-color 150ms,color 150ms}
+.seg-btn[aria-selected="true"]{background:var(--accent);color:var(--accent-text)}
+.workspace{position:relative;flex:1 1 auto;min-height:0;width:100%;overflow:hidden}
+.view-pane{display:none;flex-direction:column;width:100%;height:100%;overflow:hidden}
+.view-pane.active{display:flex}
+.editor-subbar{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:2px 6px;background:var(--bg-elevated);border-bottom:1px solid var(--border);flex-shrink:0}
+.editor-subbar-group{display:flex;align-items:center;gap:2px}
+.editor-container{position:relative;flex:1 1 auto;min-height:0;width:100%;overflow:hidden;background:var(--bg)}
+.gutter{position:absolute;top:0;left:0;bottom:0;width:var(--gw);padding-top:10px;background:var(--bg-elevated);border-right:1px solid var(--border);color:var(--text-muted);font-family:var(--font-mono);font-size:13px;line-height:var(--lh);text-align:right;overflow:hidden;user-select:none;pointer-events:none;z-index:2}
+.gutter-inner{padding-right:6px;will-change:transform}
+.gutter-line{height:var(--lh);font-variant-numeric:tabular-nums}
+.editor-scroll-layer{position:absolute;top:0;left:var(--gw);right:0;bottom:0;overflow:hidden}
+.highlight-pre,.code-textarea{position:absolute;top:0;left:0;width:100%;height:100%;margin:0;padding:10px 12px 60px 12px;font-family:var(--font-mono);font-size:var(--fs);line-height:var(--lh);tab-size:2;white-space:pre;overflow-wrap:normal;letter-spacing:0;font-variant-ligatures:none}
+.highlight-pre{pointer-events:none;overflow:hidden;color:var(--text);background:transparent;z-index:1}
+.highlight-pre code{font-family:inherit;font-size:inherit;line-height:inherit;white-space:inherit}
+.code-textarea{z-index:2;border:0;resize:none;outline:none;background:transparent;color:transparent;caret-color:var(--text);overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.code-textarea:disabled{opacity:.5;cursor:not-allowed}
+.code-textarea::selection{background:color-mix(in srgb,var(--accent) 32%,transparent)}
+.tok-tag{color:var(--syn-tag)}.tok-attr{color:var(--syn-attr)}.tok-str{color:var(--syn-str)}.tok-kw{color:var(--syn-kw)}.tok-comment{color:var(--syn-comment);font-style:italic}
+.palette-bar{position:fixed;left:0;right:0;bottom:0;display:none;align-items:center;gap:5px;height:46px;padding:0 8px;background:var(--bg-elevated);border-top:1px solid var(--border);border-bottom:1px solid var(--border);overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;z-index:40;user-select:none}
+.palette-bar.visible{display:flex}
+.palette-bar::-webkit-scrollbar{display:none}
+.pal-btn{flex:0 0 auto;min-width:40px;height:34px;padding:0 10px;border-radius:7px;background:var(--bg-subtle);border:1px solid var(--border);font-family:var(--font-mono);font-size:13px;font-weight:600;color:var(--text);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;position:relative}
+.pal-btn.shape{background:color-mix(in srgb,var(--accent) 20%,var(--bg-subtle));border-color:var(--accent);font-family:var(--font-ui)}
+.pal-btn:active{background:var(--accent);color:var(--accent-text);border-color:var(--accent)}
+.pal-btn.color-chip{padding:0;overflow:hidden;min-width:52px}
+.pal-btn.color-chip .color-chip-label{position:relative;z-index:1;font-size:11px;font-weight:700;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,0.9);font-family:var(--font-ui);pointer-events:none}
+.color-input-hidden{position:absolute;left:0;top:0;width:100%;height:100%;opacity:0;border:0;padding:0;margin:0;cursor:pointer}
+.preview-toolbar{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:5px 6px;background:var(--bg-elevated);border-bottom:1px solid var(--border);flex-shrink:0;flex-wrap:wrap}
+.preview-group{display:flex;align-items:center;gap:3px}
+.preview-toolbar .icon-btn{min-width:34px;min-height:34px;font-size:15px}
+.bg-btn{min-width:32px;min-height:32px;border-radius:8px;border:1px solid var(--border);display:inline-flex;align-items:center;justify-content:center;font-size:14px;background:var(--bg-subtle);cursor:pointer}
+.bg-btn[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 40%,transparent)}
+.zoom-pct{min-width:46px;text-align:center;font-family:var(--font-mono);font-size:12px;font-weight:600;padding:7px 2px;border-radius:8px}
+.zoom-pct:active{background:var(--bg-subtle)}
+.preview-stage{position:relative;flex:1 1 auto;min-height:0;width:100%;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-x pan-y}
+.preview-stage.bg-white{background:#fff}
+.preview-stage.bg-dark{background:#1a1a1a}
+.preview-stage.bg-checker{background-color:#eee;background-image:linear-gradient(45deg,#ccc 25%,transparent 25%),linear-gradient(-45deg,#ccc 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#ccc 75%),linear-gradient(-45deg,transparent 75%,#ccc 75%);background-size:20px 20px;background-position:0 0,0 10px,10px -10px,-10px 0px}
+.preview-inner{min-width:100%;width:max-content;min-height:100%;display:flex;padding:16px;box-sizing:border-box}
+.preview-svg-holder{flex-shrink:0;margin:auto;position:relative}
+.preview-iframe{display:block;border:0;background:transparent}
+.grid-overlay{pointer-events:none}
+.empty-preview{color:#888;font-family:var(--font-ui);font-size:14px;text-align:center;padding:20px;line-height:1.6}
+.preview-console{display:none;flex-direction:column;max-height:112px;background:var(--bg-elevated);border-top:1px solid var(--border);flex-shrink:0;font-family:var(--font-mono);font-size:12px}
+.preview-console.has-logs{display:flex}
+.console-head{display:flex;align-items:center;justify-content:space-between;padding:2px 8px;border-bottom:1px solid var(--border);color:var(--text-muted);font-size:11px;font-family:var(--font-ui)}
+.console-clear{font-size:11px;color:var(--text-muted);padding:2px 6px;border-radius:5px}
+.console-clear:active{background:var(--bg-subtle)}
+.console-body{overflow-y:auto;padding:4px 8px;display:flex;flex-direction:column;gap:2px;-webkit-overflow-scrolling:touch}
+.console-line{white-space:pre-wrap;word-break:break-word;line-height:1.35}
+.console-line.error{color:var(--danger)}
+.console-line.warn{color:var(--warn)}
+.drawer-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.55);opacity:0;pointer-events:none;transition:opacity 200ms;z-index:50}
+.drawer-backdrop.open{opacity:1;pointer-events:auto}
+.file-drawer{position:fixed;top:0;left:0;bottom:0;width:min(84vw,320px);padding-top:env(safe-area-inset-top,0);padding-bottom:env(safe-area-inset-bottom,0);padding-left:env(safe-area-inset-left,0);background:var(--bg-elevated);border-right:1px solid var(--border);display:flex;flex-direction:column;transform:translateX(-100%);transition:transform 200ms;z-index:60}
+.file-drawer.open{transform:translateX(0)}
+.drawer-top{display:flex;align-items:center;justify-content:space-between;padding:8px 10px;border-bottom:1px solid var(--border);min-height:52px}
+.drawer-heading{font-size:15px;font-weight:700}
+.drawer-actions{display:flex;gap:6px;padding:8px 10px;border-bottom:1px solid var(--border)}
+.pill-btn{min-height:40px;padding:0 12px;border-radius:8px;font-size:13px;font-weight:600;background:var(--bg-subtle);border:1px solid var(--border);display:inline-flex;align-items:center;justify-content:center;gap:4px;cursor:pointer}
+.pill-btn.primary{background:var(--accent);color:var(--accent-text);border-color:var(--accent)}
+.pill-btn.danger{background:var(--danger);color:#fff;border-color:var(--danger)}
+.drawer-actions .pill-btn{flex:1;min-height:44px}
+.file-list{flex:1 1 auto;overflow-y:auto;padding:6px 0;-webkit-overflow-scrolling:touch}
+.file-row{display:flex;align-items:center;min-height:44px;padding-right:4px}
+.file-row.active{background:color-mix(in srgb,var(--accent) 18%,transparent)}
+.file-item-btn{flex:1;min-width:0;min-height:44px;display:flex;align-items:center;gap:8px;padding:0 12px;text-align:left;font-size:13px;font-family:var(--font-mono);cursor:pointer}
+.file-label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;padding:16px;z-index:80}
+.modal-backdrop.open{display:flex}
+.modal-card{width:100%;max-width:340px;max-height:88dvh;overflow-y:auto;background:var(--bg-elevated);border:1px solid var(--border);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.modal-title{font-size:16px;font-weight:700;margin:0}
+.modal-desc{font-size:13px;color:var(--text-muted);margin:0;line-height:1.45}
+.field-input{flex:1;min-width:0;min-height:42px;padding:0 12px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:15px;font-family:var(--font-mono)}
+.field-input:focus{outline:2px solid var(--accent);outline-offset:-1px}
+.modal-error{font-size:13px;color:var(--danger);min-height:18px}
+.modal-footer{display:flex;justify-content:flex-end;gap:8px;margin-top:2px}
+.modal-footer .pill-btn{min-height:42px;padding:0 16px}
+.sheet-list{display:flex;flex-direction:column;gap:6px}
+.sheet-option{width:100%;min-height:44px;padding:0 12px;border-radius:9px;background:var(--bg-subtle);border:1px solid var(--border);display:flex;align-items:center;justify-content:flex-start;gap:8px;font-size:14px;font-weight:500;text-align:left;cursor:pointer}
+.sheet-option.danger{color:var(--danger)}
+.res-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.res-btn{min-height:46px;padding:6px 8px;border-radius:9px;background:var(--bg-subtle);border:1px solid var(--border);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer}
+.res-btn:active{background:var(--accent);color:var(--accent-text);border-color:var(--accent)}
+.res-btn-main{font-size:14px;font-weight:700}
+.res-btn-sub{font-size:11px;font-family:var(--font-mono);color:var(--text-muted)}
+.res-btn:active .res-btn-sub{color:var(--accent-text)}
+.custom-res-row{display:flex;gap:6px;align-items:center}
+.field-label{font-size:12px;font-weight:600;color:var(--text-muted);margin-top:2px}
+.toast{position:fixed;left:50%;bottom:calc(56px + env(safe-area-inset-bottom,0px));transform:translateX(-50%) translateY(16px);background:var(--bg-subtle);color:var(--text);border:1px solid var(--border);padding:8px 14px;border-radius:999px;font-size:13px;font-weight:500;opacity:0;pointer-events:none;transition:opacity 200ms,transform 200ms;z-index:90;white-space:nowrap}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <header class="topbar">
+    <div class="topbar-left">
+      <button id="openDrawerBtn" class="icon-btn" type="button" aria-label="Files">☰</button>
+      <div class="file-badge">
+        <span id="activeFileName" class="active-filename">hello.svg</span>
+        <span id="saveIndicator" class="save-status">Saved</span>
+      </div>
+    </div>
+    <div class="segmented" role="tablist">
+      <button id="tabCodeBtn" class="seg-btn" type="button" role="tab" aria-selected="true">Code</button>
+      <button id="tabPreviewBtn" class="seg-btn" type="button" role="tab" aria-selected="false">Preview</button>
+    </div>
+    <div class="topbar-right">
+      <button id="themeToggleBtn" class="icon-btn" type="button" aria-label="Theme">◐</button>
+      <button id="menuBtn" class="icon-btn" type="button" aria-label="Menu">⋯</button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <section id="codePane" class="view-pane active" aria-label="Editor">
+      <div class="editor-subbar">
+        <div class="editor-subbar-group">
+          <button id="undoBtn" class="icon-btn" type="button" aria-label="Undo" disabled>↶</button>
+          <button id="redoBtn" class="icon-btn" type="button" aria-label="Redo" disabled>↷</button>
+        </div>
+        <div class="editor-subbar-group">
+          <button id="wrapSvgBtn" class="icon-btn" type="button" aria-label="Wrap in svg" title="Wrap in <svg>">⊞</button>
+        </div>
+      </div>
+      <div class="editor-container">
+        <div id="gutter" class="gutter" aria-hidden="true"><div id="gutterInner" class="gutter-inner"></div></div>
+        <div class="editor-scroll-layer">
+          <pre id="highlightPre" class="highlight-pre" aria-hidden="true"><code id="highlightCode"></code></pre>
+          <textarea id="codeTextarea" class="code-textarea" autocorrect="off" autocapitalize="off" spellcheck="false" autocomplete="off" aria-label="Code editor"></textarea>
+        </div>
+      </div>
+    </section>
+
+    <section id="previewPane" class="view-pane" aria-label="Preview">
+      <div class="preview-toolbar">
+        <div class="preview-group">
+          <button class="bg-btn" data-bg="white" type="button" aria-pressed="false" title="White">⬜</button>
+          <button class="bg-btn" data-bg="dark" type="button" aria-pressed="true" title="Dark">⬛</button>
+          <button class="bg-btn" data-bg="checker" type="button" aria-pressed="false" title="Checker">▦</button>
+          <button id="gridToggleBtn" class="icon-btn" type="button" aria-pressed="false" title="Grid">⊞</button>
+          <button id="jsToggleBtn" class="icon-btn" type="button" aria-pressed="true" title="Interactive JS">⚡</button>
+          <button id="replayBtn" class="icon-btn hidden" type="button" aria-label="Replay script" title="Replay">↻</button>
+        </div>
+        <div class="preview-group">
+          <button id="zoomOutBtn" class="icon-btn" type="button" aria-label="Zoom out">−</button>
+          <button id="zoomPctBtn" class="zoom-pct" type="button" title="Reset">100%</button>
+          <button id="zoomInBtn" class="icon-btn" type="button" aria-label="Zoom in">+</button>
+        </div>
+      </div>
+      <div id="previewStage" class="preview-stage bg-dark">
+        <div class="preview-inner">
+          <div id="previewSvgHolder" class="preview-svg-holder"></div>
+        </div>
+      </div>
+      <div id="previewConsole" class="preview-console">
+        <div class="console-head">
+          <span>Console</span>
+          <button id="consoleClearBtn" class="console-clear" type="button">Clear</button>
+        </div>
+        <div id="consoleBody" class="console-body"></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div id="paletteBar" class="palette-bar" role="toolbar" aria-label="Palette"></div>
+<div id="drawerBackdrop" class="drawer-backdrop"></div>
+<aside id="fileDrawer" class="file-drawer" aria-label="Files">
+  <div class="drawer-top">
+    <span class="drawer-heading">Files</span>
+    <button id="closeDrawerBtn" class="icon-btn" type="button" aria-label="Close">✕</button>
+  </div>
+  <div class="drawer-actions">
+    <button id="newFileBtn" class="pill-btn primary" type="button">+ New File</button>
+    <button id="importBtn" class="pill-btn" type="button">Import</button>
+    <input id="importInput" type="file" accept=".svg,.css,.js,image/svg+xml,text/css,text/javascript,application/javascript" multiple hidden />
+  </div>
+  <div id="fileList" class="file-list"></div>
+</aside>
+
+<div id="modalBackdrop" class="modal-backdrop" role="dialog" aria-modal="true">
+  <div id="modalCard" class="modal-card"></div>
+</div>
+<div id="toast" class="toast" role="status"></div>
+
+<script>
+(() => {
+'use strict';
+
+const DB_NAME='PocketSVGDB', DB_VERSION=1, STORE='workspace', LS_KEY='pocketsvg_workspace_v3';
+const MAX_PNG_DIM = 4096;
+const END_SCRIPT = '<' + '/script>';
+
+const SVG_PALETTE = [
+  {label:'<',value:'<'},{label:'>',value:'>'},{label:'/',value:'/'},
+  {label:'=',value:'='},{label:'"',value:'"'},{label:'↹',value:'  '},
+  {label:'-',value:'-'},{label:'.',value:'.'},{label:'#',value:'#'},
+  {label:'Rect',shape:true,value:'<rect x="10" y="10" width="80" height="60"{FILL} />'},
+  {label:'Circle',shape:true,value:'<circle cx="100" cy="100" r="40"{FILL} />'},
+  {label:'Ellipse',shape:true,value:'<ellipse cx="100" cy="100" rx="50" ry="30"{FILL} />'},
+  {label:'Line',shape:true,value:'<line x1="20" y1="100" x2="180" y2="100"{STROKE} />'},
+  {label:'Polygon',shape:true,value:'<polygon points="100,20 140,100 60,100"{FILL} />'},
+  {label:'Path',shape:true,value:'<path d="M 20 100 Q 100 20 180 100" fill="none"{STROKE} />'},
+  {label:'Text',shape:true,value:'<text x="100" y="100" text-anchor="middle" font-size="20"{FILL}>Hello</text>'},
+  {label:'<script>',shape:true,value:'<script>\n  const svg = document.querySelector("svg");\n' + END_SCRIPT},
+  {label:'class=',shape:true,value:' class="box"'},
+  {label:'id=',shape:true,value:' id="el"'},
+  {label:'opacity',shape:true,value:' opacity="0.7"'},
+  {label:'rotate',shape:true,value:' transform="rotate(45 100 100)"'},
+];
+
+const CSS_PALETTE = [
+  {label:'.',value:'.'},{label:'#',value:'#'},
+  {label:'{',value:' {\n  '},{label:'}',value:'\n}'},
+  {label:':',value:': '},{label:';',value:';'},{label:'↹',value:'  '},
+  {label:'fill',shape:true,value:'fill: #38bdf8;'},
+  {label:'stroke',shape:true,value:'stroke: #f85149;'},
+  {label:'stroke-w',shape:true,value:'stroke-width: 3;'},
+  {label:'opacity',shape:true,value:'opacity: 0.7;'},
+  {label:'font-size',shape:true,value:'font-size: 20px;'},
+  {label:'transform',shape:true,value:'transform: rotate(45deg);'},
+  {label:'transition',shape:true,value:'transition: all 0.3s ease;'},
+  {label:'animation',shape:true,value:'animation: pulse 1s ease-in-out infinite;'},
+  {label:'@keyframes',shape:true,value:'@keyframes pulse {\n  from { opacity: 1; }\n  to { opacity: 0.5; }\n}'},
+];
+
+const JS_PALETTE = [
+  {label:'(',value:'('},{label:')',value:')'},
+  {label:'{',value:' {\n  '},{label:'}',value:'\n}'},
+  {label:';',value:';'},{label:'=>',value:' => '},{label:'↹',value:'  '},
+  {label:'const',shape:true,value:'const '},
+  {label:'query',shape:true,value:'const el = document.querySelector("#el");'},
+  {label:'createEl',shape:true,value:'const c = document.createElementNS("http://www.w3.org/2000/svg", "circle");'},
+  {label:'setAttr',shape:true,value:'el.setAttribute("fill", "#38bdf8");'},
+  {label:'onClick',shape:true,value:'el.addEventListener("click", () => {\n  \n});'},
+  {label:'rAF',shape:true,value:'function tick(t) {\n  requestAnimationFrame(tick);\n}\nrequestAnimationFrame(tick);'},
+];
+
+function createDefaultState(){
+  return {
+    theme:'dark', activeView:'code', activeFileId:'file_hello',
+    previewBg:'dark', zoom:1, showGrid:false, jsEnabled:true, pngBg:'transparent',
+    currentFill:'#38bdf8', currentStroke:'#f85149',
+    nodes:{
+      file_hello:{
+        id:'file_hello', name:'hello.svg',
+        content:[
+          '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">',
+          '  <link rel="stylesheet" href="./style.css" />',
+          '  <rect class="box" x="20" y="20" width="80" height="80" />',
+          '  <circle class="dot" cx="140" cy="60" r="40" />',
+          '  <text class="label" x="100" y="170" text-anchor="middle">Hello SVG</text>',
+          '</svg>'
+        ].join('\n')
+      },
+      file_style:{
+        id:'file_style', name:'style.css',
+        content:[
+          '/* Styles for hello.svg */',
+          '.box {',
+          '  fill: #38bdf8;',
+          '  stroke: #0ea5e9;',
+          '  stroke-width: 2;',
+          '  transition: all 0.3s ease;',
+          '}',
+          '',
+          '.dot {',
+          '  fill: #f472b6;',
+          '  animation: pulse 1.5s ease-in-out infinite;',
+          '}',
+          '',
+          '.label {',
+          '  fill: #e6edf3;',
+          '  font-size: 20px;',
+          '  font-family: sans-serif;',
+          '  font-weight: 700;',
+          '}',
+          '',
+          '@keyframes pulse {',
+          '  from { opacity: 1; }',
+          '  to { opacity: 0.4; }',
+          '}'
+        ].join('\n')
+      },
+      file_dynamic:{
+        id:'file_dynamic', name:'dynamic-logo.svg',
+        content:[
+          '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">',
+          '  <g id="rings"></g>',
+          '  <circle id="core" cx="100" cy="100" r="22" fill="#38bdf8" style="cursor:pointer" />',
+          '  <script>',
+          '    const NS = "http://www.w3.org/2000/svg";',
+          '    const rings = document.querySelector("#rings");',
+          '    const core = document.querySelector("#core");',
+          '    let hue = 195;',
+          '    function draw() {',
+          '      rings.innerHTML = "";',
+          '      for (let i = 0; i < 12; i++) {',
+          '        const a = (i * Math.PI * 2) / 12;',
+          '        const c = document.createElementNS(NS, "circle");',
+          '        c.setAttribute("cx", (100 + Math.cos(a) * 58).toFixed(1));',
+          '        c.setAttribute("cy", (100 + Math.sin(a) * 58).toFixed(1));',
+          '        c.setAttribute("r", 10);',
+          '        c.setAttribute("fill", `hsl(${(hue + i * 18) % 360}, 85%, 62%)`);',
+          '        rings.appendChild(c);',
+          '      }',
+          '      core.setAttribute("fill", `hsl(${hue}, 85%, 60%)`);',
+          '    }',
+          '    core.addEventListener("click", () => { hue = (hue + 45) % 360; draw(); });',
+          '    draw();',
+          '  ' + END_SCRIPT,
+          '</svg>'
+        ].join('\n')
+      }
+    }
+  };
+}
+
+let state = createDefaultState();
+let undoStacks = {};
+let lastCursor = { fileId:null, start:0, end:0 };
+let saveTimer = null, previewTimer = null, toastTimer = null;
+let suppressTapUntil = 0;
+
+// Preview runtime state
+let staticShadow = null;
+let staticContainer = null;
+let liveFrame = null;
+let liveFrameToken = null;
+let liveFrameFileId = null;
+let currentPreviewDims = { vx:0, vy:0, vw:200, vh:200 };
+let snapshotWaiters = {};
+
+const $ = id => document.getElementById(id);
+const dom = {
+  openDrawerBtn:$('openDrawerBtn'), closeDrawerBtn:$('closeDrawerBtn'),
+  drawerBackdrop:$('drawerBackdrop'), fileDrawer:$('fileDrawer'),
+  fileList:$('fileList'), newFileBtn:$('newFileBtn'),
+  activeFileName:$('activeFileName'), saveIndicator:$('saveIndicator'),
+  tabCodeBtn:$('tabCodeBtn'), tabPreviewBtn:$('tabPreviewBtn'),
+  codePane:$('codePane'), previewPane:$('previewPane'),
+  undoBtn:$('undoBtn'), redoBtn:$('redoBtn'),
+  wrapSvgBtn:$('wrapSvgBtn'), themeToggleBtn:$('themeToggleBtn'), menuBtn:$('menuBtn'),
+  gutterInner:$('gutterInner'), highlightCode:$('highlightCode'),
+  codeTextarea:$('codeTextarea'), highlightPre:$('highlightPre'),
+  paletteBar:$('paletteBar'),
+  previewStage:$('previewStage'), previewSvgHolder:$('previewSvgHolder'),
+  previewConsole:$('previewConsole'), consoleBody:$('consoleBody'), consoleClearBtn:$('consoleClearBtn'),
+  zoomInBtn:$('zoomInBtn'), zoomOutBtn:$('zoomOutBtn'), zoomPctBtn:$('zoomPctBtn'),
+  gridToggleBtn:$('gridToggleBtn'), jsToggleBtn:$('jsToggleBtn'), replayBtn:$('replayBtn'),
+  modalBackdrop:$('modalBackdrop'), modalCard:$('modalCard'),
+  toast:$('toast')
+};
+
+// ---------- Storage ----------
+function openDB(){
+  return new Promise((res,rej)=>{
+    if(!('indexedDB' in window)) return rej();
+    const req = indexedDB.open(DB_NAME, DB_VERSION);
+    req.onupgradeneeded = e => {
+      const db = e.target.result;
+      if(!db.objectStoreNames.contains(STORE)) db.createObjectStore(STORE,{keyPath:'id'});
+    };
+    req.onsuccess = ()=>res(req.result);
+    req.onerror = ()=>rej();
+  });
+}
+async function readStorage(){
+  let fromDb=null, fromLs=null;
+  try{
+    const db = await openDB();
+    fromDb = await new Promise((res,rej)=>{
+      const tx = db.transaction(STORE,'readonly');
+      const req = tx.objectStore(STORE).get('current');
+      req.onsuccess = ()=>res(req.result?req.result.payload:null);
+      req.onerror = ()=>rej();
+    });
+    db.close();
+  }catch(_){}
+  try{ const raw = localStorage.getItem(LS_KEY); if(raw) fromLs = JSON.parse(raw); }catch(_){}
+  if(fromDb && fromLs) return (fromLs.savedAt||0) > (fromDb.savedAt||0) ? fromLs : fromDb;
+  return fromDb || fromLs;
+}
+async function writeStorage(payload){
+  payload.savedAt = Date.now();
+  let ok=false;
+  try{ localStorage.setItem(LS_KEY, JSON.stringify(payload)); ok=true; }catch(_){}
+  try{
+    const db = await openDB();
+    await new Promise((res,rej)=>{
+      const tx = db.transaction(STORE,'readwrite');
+      tx.objectStore(STORE).put({id:'current', payload});
+      tx.oncomplete = ()=>res();
+      tx.onabort = ()=>rej();
+    });
+    db.close(); ok=true;
+  }catch(_){}
+  return ok;
+}
+function scheduleSave(immediate=false){
+  dom.saveIndicator.textContent = 'Saving...';
+  clearTimeout(saveTimer);
+  const run = async ()=>{
+    const ok = await writeStorage(state);
+    dom.saveIndicator.textContent = ok ? 'Saved' : 'Error';
+  };
+  if(immediate) run(); else saveTimer = setTimeout(run, 300);
+}
+
+// ---------- Helpers ----------
+function escapeHtml(s){
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+          .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+function getActiveFile(){
+  const f = state.nodes[state.activeFileId];
+  if(f) return f;
+  const first = Object.values(state.nodes)[0];
+  if(first){ state.activeFileId = first.id; return first; }
+  return null;
+}
+function getFileExt(name){
+  const parts = (name || '').split('.');
+  return parts.length > 1 ? parts[parts.length - 1].toLowerCase() : '';
+}
+function genId(){ return 'file_'+Date.now().toString(36)+Math.random().toString(36).slice(2,5); }
+function genToken(){ return 'tok_'+Date.now().toString(36)+Math.random().toString(36).slice(2,8); }
+function expandSnippet(value){
+  const fill = state.currentFill || '#38bdf8';
+  const stroke = state.currentStroke || '#f85149';
+  return value
+    .replace(/\{FILL\}/g, ` fill="${fill}"`)
+    .replace(/\{STROKE\}/g, ` stroke="${stroke}" stroke-width="3"`);
+}
+function parseViewBox(vb){
+  if(!vb) return null;
+  const p = vb.trim().split(/[\s,]+/).map(Number);
+  if(p.length >= 4 && p.every(Number.isFinite) && p[2] > 0 && p[3] > 0){
+    return { x:p[0], y:p[1], w:p[2], h:p[3] };
+  }
+  return null;
+}
+function parsePxAttr(val){
+  if(!val) return 0;
+  const m = val.trim().match(/^(\d+(?:\.\d+)?)(?:px)?$/i);
+  return m ? parseFloat(m[1]) : 0;
+}
+function extractSvgDims(markup){
+  const tagM = (markup || '').match(/<svg\b([^>]*)>/i);
+  if(tagM){
+    const attrs = tagM[1];
+    const vbM = attrs.match(/\bviewBox\s*=\s*["']([^"']+)["']/i);
+    const vb = vbM ? parseViewBox(vbM[1]) : null;
+    if(vb) return { vx:vb.x, vy:vb.y, vw:vb.w, vh:vb.h };
+    const wM = attrs.match(/\bwidth\s*=\s*["']([^"']+)["']/i);
+    const hM = attrs.match(/\bheight\s*=\s*["']([^"']+)["']/i);
+    const w = wM ? parsePxAttr(wM[1]) : 0;
+    const h = hM ? parsePxAttr(hM[1]) : 0;
+    if(w > 0 && h > 0) return { vx:0, vy:0, vw:w, vh:h };
+  }
+  return { vx:0, vy:0, vw:200, vh:200 };
+}
+function wrapCssForSvg(css){
+  const safe = (css || '').replace(/\]\]>/g, ']]]]><![CDATA[>');
+  return `<style>/*<![CDATA[*/\n${safe}\n/*]]>*/</style>`;
+}
+function hasJsContent(content){
+  const s = content || '';
+  return /<script\b/i.test(s) || /\bon[a-z]+\s*=/i.test(s);
+}
+
+// ---------- Syntax highlighting ----------
+function highlightSvgPlain(text){
+  return escapeHtml(text).replace(
+    /(&lt;!--[\s\S]*?--&gt;)|(&lt;\/?)([a-zA-Z0-9:-]+)((?:&quot;[\s\S]*?&quot;|&#39;[\s\S]*?&#39;|(?!&lt;|\/?&gt;)[\s\S])*)(\/?&gt;)/g,
+    (_, comment, open, tag, attrs, close) => {
+      if(comment) return `<span class="tok-comment">${comment}</span>`;
+      const colored = attrs.replace(
+        /([a-zA-Z0-9:-]+)(=)(&quot;[\s\S]*?&quot;|&#39;[\s\S]*?&#39;)/g,
+        '<span class="tok-attr">$1</span>$2<span class="tok-str">$3</span>'
+      );
+      return `${open}<span class="tok-tag">${tag}</span>${colored}${close}`;
+    }
+  );
+}
+
+function highlightCss(text){
+  const re = /(\/\*[\s\S]*?\*\/)|("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*')|(@[a-zA-Z-]+)|\b([a-zA-Z-]+)(?=\s*:)|(#[0-9a-fA-F]{3,8})\b|\b(\d+(?:\.\d+)?(?:px|rem|em|%|vh|vw|s|ms|deg|turn)?)\b/g;
+  const classes = ['tok-comment','tok-str','tok-tag','tok-attr','tok-str','tok-str'];
+  let out = '', last = 0;
+  for(const m of text.matchAll(re)){
+    const idx = classes.findIndex((_, n) => m[n+1] !== undefined);
+    out += escapeHtml(text.slice(last, m.index)) + `<span class="${classes[idx]}">${escapeHtml(m[0])}</span>`;
+    last = m.index + m[0].length;
+  }
+  return out + escapeHtml(text.slice(last));
+}
+
+function highlightJs(text){
+  const re = /(\/\*[\s\S]*?\*\/|\/\/[^\n]*)|("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`)|\b(const|let|var|function|return|if|else|for|while|do|switch|case|of|in|new|true|false|null|undefined|async|await|try|catch|break|continue|this)\b|\b(\d+(?:\.\d+)?)\b|\b([a-zA-Z_$][\w$]*)(?=\s*\()/g;
+  const classes = ['tok-comment','tok-str','tok-kw','tok-str','tok-attr'];
+  let out = '', last = 0;
+  for(const m of text.matchAll(re)){
+    const idx = classes.findIndex((_, n) => m[n+1] !== undefined);
+    out += escapeHtml(text.slice(last, m.index)) + `<span class="${classes[idx]}">${escapeHtml(m[0])}</span>`;
+    last = m.index + m[0].length;
+  }
+  return out + escapeHtml(text.slice(last));
+}
+
+function highlightSvg(text){
+  const blockRe = /(<style\b[^>]*>)([\s\S]*?)(<\/style>)|(<script\b[^>]*>)([\s\S]*?)(<\/script>)/gi;
+  const matches = [...text.matchAll(blockRe)];
+  if(matches.length === 0) return highlightSvgPlain(text);
+  let out = '', last = 0;
+  for(const m of matches){
+    if(m.index > last) out += highlightSvgPlain(text.slice(last, m.index));
+    if(m[1]){
+      out += `<span class="tok-tag">${escapeHtml(m[1])}</span>${highlightCss(m[2])}<span class="tok-tag">${escapeHtml(m[3])}</span>`;
+    } else {
+      out += `<span class="tok-tag">${escapeHtml(m[4])}</span>${highlightJs(m[5])}<span class="tok-tag">${escapeHtml(m[6])}</span>`;
+    }
+    last = m.index + m[0].length;
+  }
+  if(last < text.length) out += highlightSvgPlain(text.slice(last));
+  return out;
+}
+
+// ---------- Editor ----------
+function updateGutterAndHighlight(){
+  const text = dom.codeTextarea.value;
+  const f = getActiveFile();
+  const ext = f ? getFileExt(f.name) : 'svg';
+  const lines = text.split('\n').length;
+  let gh='';
+  for(let i=1;i<=lines;i++) gh += `<div class="gutter-line">${i}</div>`;
+  dom.gutterInner.innerHTML = gh;
+  const highlighted = ext === 'css' ? highlightCss(text) : ext === 'js' ? highlightJs(text) : highlightSvg(text);
+  dom.highlightCode.innerHTML = highlighted + (text.endsWith('\n')?'\n':'');
+}
+function syncScroll(){
+  const t = dom.codeTextarea.scrollTop, l = dom.codeTextarea.scrollLeft;
+  dom.highlightPre.scrollTop = t;
+  dom.highlightPre.scrollLeft = l;
+  dom.gutterInner.style.transform = `translateY(${-t}px)`;
+}
+function recordUndo(fileId, content){
+  if(!undoStacks[fileId]) undoStacks[fileId] = {past:[content], future:[]};
+  const s = undoStacks[fileId];
+  if(s.past[s.past.length-1] !== content){
+    s.past.push(content);
+    if(s.past.length > 200) s.past.shift();
+    s.future = [];
+  }
+  updateUndoBtns();
+}
+function updateUndoBtns(){
+  const f = getActiveFile();
+  if(!f){ dom.undoBtn.disabled = dom.redoBtn.disabled = true; return; }
+  if(!undoStacks[f.id]) undoStacks[f.id] = {past:[f.content], future:[]};
+  const s = undoStacks[f.id];
+  dom.undoBtn.disabled = s.past.length <= 1;
+  dom.redoBtn.disabled = s.future.length === 0;
+}
+function doUndo(){
+  const f = getActiveFile(); if(!f) return;
+  const s = undoStacks[f.id]; if(!s || s.past.length<=1) return;
+  s.future.push(s.past.pop());
+  f.content = s.past[s.past.length-1];
+  dom.codeTextarea.value = f.content;
+  onMutated(false);
+}
+function doRedo(){
+  const f = getActiveFile(); if(!f) return;
+  const s = undoStacks[f.id]; if(!s || s.future.length===0) return;
+  const next = s.future.pop();
+  s.past.push(next);
+  f.content = next;
+  dom.codeTextarea.value = next;
+  onMutated(false);
+}
+function onMutated(record=true){
+  const f = getActiveFile(); if(!f) return;
+  f.content = dom.codeTextarea.value;
+  updateGutterAndHighlight();
+  syncScroll();
+  if(record) recordUndo(f.id, f.content); else updateUndoBtns();
+  scheduleSave(false);
+  if(state.activeView === 'preview') schedulePreview();
+}
+function insertAtCursor(snippet){
+  const ta = dom.codeTextarea;
+  const f = getActiveFile();
+  if(!f) return;
+  let start, end;
+  if(document.activeElement === ta){
+    start = ta.selectionStart;
+    end = ta.selectionEnd;
+  } else if(lastCursor.fileId === f.id){
+    start = lastCursor.start;
+    end = lastCursor.end;
+  } else {
+    const content = f.content || '';
+    const idx = content.lastIndexOf('</svg>');
+    start = end = idx >= 0 ? idx : content.length;
+  }
+  const val = ta.value;
+  ta.value = val.slice(0, start) + snippet + val.slice(end);
+  const newPos = start + snippet.length;
+  ta.selectionStart = ta.selectionEnd = newPos;
+  lastCursor = { fileId: f.id, start: newPos, end: newPos };
+  if(snippet === '>') autoCloseTag();
+  onMutated(true);
+  syncScroll();
+  if(state.activeView === 'code' && document.activeElement !== ta){
+    ta.focus();
+    ta.selectionStart = ta.selectionEnd = newPos;
+  }
+}
+
+// ---------- Virtual FS Resolution (CSS + JS) ----------
+function findLinkedFile(href, ext){
+  const clean = (href || '').split('?')[0].split('#')[0].trim();
+  if(!clean) return null;
+  if(/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(clean)) return null;
+  const segments = clean.replace(/^\.\//, '').split('/').filter(s => s && s !== '.');
+  const basename = segments[segments.length - 1];
+  if(!basename) return null;
+  const suffix = '.' + ext.toLowerCase();
+  for(const node of Object.values(state.nodes)){
+    if(node.name.toLowerCase() === basename.toLowerCase() && node.name.toLowerCase().endsWith(suffix)){
+      return node;
+    }
+  }
+  return null;
+}
+function findCssFile(href){ return findLinkedFile(href, 'css'); }
+function findJsFile(href){ return findLinkedFile(href, 'js'); }
+
+function findSvgForAsset(assetFileName, ext){
+  const target = assetFileName.toLowerCase();
+  const re = ext === 'css'
+    ? /href\s*=\s*["']([^"']*\.css(?:[?#][^"']*)?)["']/gi
+    : /(?:xlink:href|href|src)\s*=\s*["']([^"']*\.js(?:[?#][^"']*)?)["']/gi;
+  for(const node of Object.values(state.nodes)){
+    if(!node.name.toLowerCase().endsWith('.svg')) continue;
+    const content = node.content || '';
+    for(const m of content.matchAll(re)){
+      const ref = m[1].split('?')[0].split('#')[0].trim();
+      const segments = ref.replace(/^\.\//, '').split('/').filter(s => s && s !== '.');
+      const basename = segments[segments.length - 1];
+      if(basename && basename.toLowerCase() === target) return node;
+    }
+  }
+  return null;
+}
+
+function preprocessSvg(rawContent, { inlineCss = true, inlineJs = true, forHtml = false } = {}){
+  let content = rawContent || '';
+  const extraStyles = [];
+
+  if(inlineCss){
+    content = content.replace(/<\?xml-stylesheet\b([^?]*)\?>/gi, (match, attrs) => {
+      const hrefMatch = attrs.match(/href\s*=\s*["']([^"']+)["']/i);
+      if(hrefMatch){
+        const cssNode = findCssFile(hrefMatch[1]);
+        if(cssNode) extraStyles.push(cssNode.content || '');
+      }
+      return '';
+    });
+
+    content = content.replace(/<link\b([^>]*)>/gi, (fullTag, attrs) => {
+      const relM = attrs.match(/\brel\s*=\s*["']([^"']+)["']/i);
+      const hrefM = attrs.match(/\bhref\s*=\s*["']([^"']+)["']/i);
+      if(!hrefM) return fullTag;
+      if(relM && !relM[1].toLowerCase().includes('stylesheet')) return fullTag;
+      const cssNode = findCssFile(hrefM[1]);
+      if(!cssNode) return '';
+      return wrapCssForSvg(cssNode.content || '');
+    });
+
+    if(extraStyles.length > 0){
+      const combined = wrapCssForSvg(extraStyles.join('\n'));
+      content = content.replace(/(<svg\b[^>]*>)/i, (m) => m + '\n' + combined);
+    }
+  }
+
+  if(inlineJs){
+    content = content.replace(/<script\b([^>]*?)(?:\/>|>([\s\S]*?)<\/script>)/gi, (fullTag, attrs, body) => {
+      const refM = attrs.match(/(?:xlink:href|href|src)\s*=\s*["']([^"']+)["']/i);
+      if(refM){
+        const jsNode = findJsFile(refM[1]);
+        if(!jsNode) return '';
+        let code = jsNode.content || '';
+        if(forHtml) code = code.replace(/<\/script/gi, '<\\/script');
+        return `<script>\n${code}\n${END_SCRIPT}`;
+      }
+      if(forHtml && body){
+        const cleanBody = body
+          .replace(/^\s*<!\[CDATA\[/, '')
+          .replace(/\]\]>\s*$/, '')
+          .replace(/<\/script/gi, '<\\/script');
+        return `<script${attrs}>${cleanBody}${END_SCRIPT}`;
+      }
+      return fullTag;
+    });
+  }
+
+  return content;
+}
+
+function normalizeSvgWrapper(content){
+  let c = (content || '').replace(/<\?xml[^?]*\?>/gi, '').replace(/<!DOCTYPE[^>]*>/gi, '').trim();
+  if(!/<svg[\s>]/i.test(c)){
+    c = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">${c}</svg>`;
+  }
+  return c;
+}
+
+// ---------- Preview Console ----------
+function clearConsole(){
+  dom.consoleBody.innerHTML = '';
+  dom.previewConsole.classList.remove('has-logs');
+}
+function appendConsole(level, text){
+  const line = document.createElement('div');
+  line.className = 'console-line ' + (level === 'error' ? 'error' : level === 'warn' ? 'warn' : '');
+  line.textContent = text;
+  dom.consoleBody.appendChild(line);
+  while(dom.consoleBody.children.length > 50) dom.consoleBody.firstChild.remove();
+  dom.previewConsole.classList.add('has-logs');
+  dom.consoleBody.scrollTop = dom.consoleBody.scrollHeight;
+}
+
+// ---------- Sandboxed Interactive Iframe ----------
+function buildSandboxSrcdoc(svgMarkup, token){
+  const harness = [
+    '(function(){',
+    `const TOKEN=${JSON.stringify(token)};`,
+    'function send(data){try{window.parent.postMessage(Object.assign({__psvg:TOKEN},data),"*");}catch(_){}}',
+    'function fmt(args){return Array.from(args).map(v=>{if(typeof v==="string")return v;try{return JSON.stringify(v);}catch(_){return String(v);}}).join(" ");}',
+    '["log","warn","error"].forEach(l=>{const orig=console[l];console[l]=function(){send({type:"log",level:l,text:fmt(arguments)});if(orig)orig.apply(console,arguments);};});',
+    'window.addEventListener("error",e=>send({type:"log",level:"error",text:e.message||"Script error"}));',
+    'window.addEventListener("unhandledrejection",e=>send({type:"log",level:"error",text:String(e.reason||"Promise error")}));',
+    'function ensureSvg(){const s=document.querySelector("svg");if(!s)return null;if(!s.getAttribute("viewBox")){const w=parseFloat(s.getAttribute("width"))||200;const h=parseFloat(s.getAttribute("height"))||200;s.setAttribute("viewBox","0 0 "+w+" "+h);}return s;}',
+    'window.addEventListener("DOMContentLoaded",()=>{ensureSvg();requestAnimationFrame(()=>send({type:"ready"}));});',
+    'window.addEventListener("message",e=>{',
+    '  const d=e.data;if(!d||d.__psvg!==TOKEN||d.type!=="snapshot")return;',
+    '  const s=ensureSvg();if(!s){send({type:"snapshot",reqId:d.reqId,svg:""});return;}',
+    '  const clone=s.cloneNode(true);',
+    '  clone.querySelectorAll("script").forEach(n=>n.remove());',
+    '  if(!clone.getAttribute("xmlns"))clone.setAttribute("xmlns","http://www.w3.org/2000/svg");',
+    '  send({type:"snapshot",reqId:d.reqId,svg:new XMLSerializer().serializeToString(clone)});',
+    '});',
+    '})();'
+  ].join('\n');
+
+  return '<!DOCTYPE html><html><head><meta charset="utf-8">' +
+    '<style>html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:transparent}body>svg{display:block;width:100%!important;height:100%!important}</style>' +
+    '<script>' + harness + END_SCRIPT +
+    '</head><body>' + svgMarkup + '</body></html>';
+}
+
+function destroyLiveFrame(){
+  if(liveFrame){ liveFrame.remove(); liveFrame = null; }
+  liveFrameToken = null;
+  liveFrameFileId = null;
+}
+
+function requestSnapshotFromFrame(frame, token){
+  return new Promise(resolve => {
+    const reqId = genToken();
+    const timer = setTimeout(() => { delete snapshotWaiters[reqId]; resolve(null); }, 1500);
+    snapshotWaiters[reqId] = svg => { clearTimeout(timer); resolve(svg); };
+    try{
+      frame.contentWindow.postMessage({ __psvg: token, type: 'snapshot', reqId }, '*');
+    }catch(_){
+      clearTimeout(timer); delete snapshotWaiters[reqId]; resolve(null);
+    }
+  });
+}
+
+async function captureRenderedSvg(svgFile){
+  const raw = (svgFile.content || '').trim();
+  const processed = normalizeSvgWrapper(preprocessSvg(raw, { inlineCss:true, inlineJs:true, forHtml:true }));
+  if(!state.jsEnabled || !hasJsContent(processed)){
+    return normalizeSvgWrapper(preprocessSvg(raw, { inlineCss:true, inlineJs:false, forHtml:false }));
+  }
+  if(liveFrame && liveFrameToken && liveFrameFileId === svgFile.id && state.activeView === 'preview'){
+    const snap = await requestSnapshotFromFrame(liveFrame, liveFrameToken);
+    if(snap) return snap;
+  }
+  // Offscreen render if exporting directly from Code tab
+  return await new Promise(resolve => {
+    const token = genToken();
+    const frame = document.createElement('iframe');
+    frame.setAttribute('sandbox', 'allow-scripts');
+    frame.style.cssText = 'position:fixed;left:-9999px;top:-9999px;width:400px;height:400px;border:0;opacity:0;pointer-events:none';
+    let done = false;
+    const finish = result => {
+      if(done) return;
+      done = true;
+      window.removeEventListener('message', onReady);
+      clearTimeout(fallbackTimer);
+      frame.remove();
+      resolve(result || normalizeSvgWrapper(preprocessSvg(raw, { inlineCss:true, inlineJs:false, forHtml:false })));
+    };
+    const onReady = async e => {
+      if(e.source !== frame.contentWindow || !e.data || e.data.__psvg !== token) return;
+      if(e.data.type === 'ready'){
+        const snap = await requestSnapshotFromFrame(frame, token);
+        finish(snap);
+      }
+    };
+    const fallbackTimer = setTimeout(() => finish(null), 1500);
+    window.addEventListener('message', onReady);
+    frame.srcdoc = buildSandboxSrcdoc(processed, token);
+    document.body.appendChild(frame);
+  });
+}
+
+// ---------- Preview ----------
+function initPreviewHosts(){
+  const host = document.createElement('div');
+  staticShadow = host.attachShadow({ mode:'open' });
+  staticShadow.innerHTML = '<style>svg{display:block;max-width:none}.empty-preview{color:#888;font-size:14px;text-align:center;padding:20px;line-height:1.6}</style><div style="position:relative"></div>';
+  staticContainer = staticShadow.lastChild;
+  dom.previewSvgHolder.appendChild(host);
+}
+
+function setSafeSvg(html){
+  const t = document.createElement('template');
+  t.innerHTML = html;
+  t.content.querySelectorAll('script').forEach(n=>n.remove());
+  t.content.querySelectorAll('*').forEach(el=>{
+    [...el.attributes].forEach(a=>{
+      if(/^on/i.test(a.name) || /^\s*javascript:/i.test(a.value)) el.removeAttributeNode(a);
+    });
+  });
+  staticContainer.replaceChildren(t.content);
+}
+
+function showPreviewMessage(html){
+  destroyLiveFrame();
+  dom.replayBtn.classList.add('hidden');
+  clearConsole();
+  staticContainer.innerHTML = `<div class="empty-preview">${html}</div>`;
+  const oldGrid = dom.previewSvgHolder.querySelector('.grid-overlay');
+  if(oldGrid) oldGrid.remove();
+}
+
+function renderPreview(){
+  const f = getActiveFile();
+  if(!f){ showPreviewMessage('No file selected'); return; }
+  const ext = getFileExt(f.name);
+  if(ext === 'css' || ext === 'js'){
+    const svgFile = findSvgForAsset(f.name, ext);
+    if(svgFile){ renderSvgFile(svgFile); return; }
+    const label = ext.toUpperCase();
+    const menuHint = ext === 'css' ? 'Link CSS file...' : 'Link JS file...';
+    showPreviewMessage(`${label} is applied to the SVG that links it.<br>No .svg currently links to this ${label}.<br><br>Open the .svg and use <b>⋯ → ${menuHint}</b>`);
+    return;
+  }
+  renderSvgFile(f);
+}
+
+function renderSvgFile(f){
+  clearConsole();
+  const raw = (f.content || '').trim();
+  if(!raw){ showPreviewMessage('Empty file'); return; }
+
+  const processed = normalizeSvgWrapper(preprocessSvg(raw, { inlineCss:true, inlineJs:true, forHtml:true }));
+  const isDynamic = state.jsEnabled && hasJsContent(processed);
+  currentPreviewDims = extractSvgDims(processed);
+
+  if(isDynamic){
+    staticContainer.innerHTML = '';
+    destroyLiveFrame();
+    const token = genToken();
+    const frame = document.createElement('iframe');
+    frame.className = 'preview-iframe';
+    frame.setAttribute('sandbox', 'allow-scripts');
+    frame.setAttribute('title', f.name);
+    frame.srcdoc = buildSandboxSrcdoc(processed, token);
+    liveFrame = frame;
+    liveFrameToken = token;
+    liveFrameFileId = f.id;
+    dom.previewSvgHolder.appendChild(frame);
+    dom.replayBtn.classList.remove('hidden');
+    applyZoom();
+    updateGrid();
+    return;
+  }
+
+  destroyLiveFrame();
+  dom.replayBtn.classList.add('hidden');
+  const staticMarkup = normalizeSvgWrapper(preprocessSvg(raw, { inlineCss:true, inlineJs:false, forHtml:false }));
+  setSafeSvg(staticMarkup);
+  if(!staticContainer.querySelector('svg')){
+    showPreviewMessage('⚠️ Could not render SVG. Check syntax.');
+    return;
+  }
+  applyZoom();
+  updateGrid();
+}
+
+function applyZoom(){
+  const { vw, vh } = currentPreviewDims;
+  const wPx = (vw * state.zoom) + 'px';
+  const hPx = (vh * state.zoom) + 'px';
+  if(liveFrame){
+    liveFrame.style.width = wPx;
+    liveFrame.style.height = hPx;
+    return;
+  }
+  const svg = staticContainer.querySelector('svg');
+  if(!svg) return;
+  svg.style.width = wPx;
+  svg.style.height = hPx;
+  svg.style.maxWidth = 'none';
+}
+
+// ---------- Grid ----------
+function getGridColors(){
+  if(state.previewBg === 'white') return { minor:'rgba(0,0,0,0.15)', major:'rgba(0,0,0,0.35)' };
+  if(state.previewBg === 'dark') return { minor:'rgba(255,255,255,0.15)', major:'rgba(255,255,255,0.35)' };
+  return { minor:'rgba(128,128,128,0.35)', major:'rgba(128,128,128,0.65)' };
+}
+function niceGridStep(span){
+  const raw = Math.max(span, 1e-6) / 12;
+  const pow = Math.pow(10, Math.floor(Math.log10(raw)));
+  const norm = raw / pow;
+  const mult = norm <= 1 ? 1 : norm <= 2 ? 2 : norm <= 5 ? 5 : 10;
+  return mult * pow;
+}
+function updateGrid(){
+  const holder = dom.previewSvgHolder;
+  const old = holder.querySelector('.grid-overlay');
+  if(old) old.remove();
+  if(!state.showGrid) return;
+  const target = liveFrame || staticContainer.querySelector('svg');
+  if(!target) return;
+  const { vx, vy, vw, vh } = currentPreviewDims;
+  const holderRect = holder.getBoundingClientRect();
+  const targetRect = target.getBoundingClientRect();
+  if(!targetRect.width || !targetRect.height) return;
+  const overlay = document.createElementNS('http://www.w3.org/2000/svg','svg');
+  overlay.setAttribute('class', 'grid-overlay');
+  overlay.setAttribute('viewBox', `${vx} ${vy} ${vw} ${vh}`);
+  overlay.style.position = 'absolute';
+  overlay.style.left = (targetRect.left - holderRect.left) + 'px';
+  overlay.style.top = (targetRect.top - holderRect.top) + 'px';
+  overlay.style.width = targetRect.width + 'px';
+  overlay.style.height = targetRect.height + 'px';
+  overlay.style.pointerEvents = 'none';
+  overlay.style.overflow = 'visible';
+
+  const maxSpan = Math.max(vw, vh);
+  const step = niceGridStep(maxSpan);
+  const colors = getGridColors();
+  const strokeW = Math.max(maxSpan / 800, 1e-4);
+  const eps = step * 1e-6;
+
+  for(let k = Math.ceil((vx - eps) / step); k * step <= vx + vw + eps; k++){
+    const gx = k * step;
+    const major = Math.abs(k % 5) === 0;
+    const line = document.createElementNS('http://www.w3.org/2000/svg','line');
+    line.setAttribute('x1', gx); line.setAttribute('x2', gx);
+    line.setAttribute('y1', vy); line.setAttribute('y2', vy+vh);
+    line.setAttribute('stroke', major ? colors.major : colors.minor);
+    line.setAttribute('stroke-width', String(major ? strokeW*1.6 : strokeW));
+    overlay.appendChild(line);
+  }
+  for(let k = Math.ceil((vy - eps) / step); k * step <= vy + vh + eps; k++){
+    const gy = k * step;
+    const major = Math.abs(k % 5) === 0;
+    const line = document.createElementNS('http://www.w3.org/2000/svg','line');
+    line.setAttribute('x1', vx); line.setAttribute('x2', vx+vw);
+    line.setAttribute('y1', gy); line.setAttribute('y2', gy);
+    line.setAttribute('stroke', major ? colors.major : colors.minor);
+    line.setAttribute('stroke-width', String(major ? strokeW*1.6 : strokeW));
+    overlay.appendChild(line);
+  }
+  holder.appendChild(overlay);
+}
+function schedulePreview(){
+  clearTimeout(previewTimer);
+  previewTimer = setTimeout(renderPreview, 300);
+}
+function setZoom(z, { live = false } = {}){
+  state.zoom = Math.max(0.25, Math.min(4, Math.round(z*100)/100));
+  dom.zoomPctBtn.textContent = Math.round(state.zoom*100) + '%';
+  applyZoom();
+  if(!live){
+    updateGrid();
+    scheduleSave(false);
+  }
+}
+function setPreviewBg(bg){
+  state.previewBg = bg;
+  dom.previewStage.className = 'preview-stage bg-' + bg;
+  document.querySelectorAll('.bg-btn[data-bg]').forEach(b=>{
+    b.setAttribute('aria-pressed', String(b.dataset.bg === bg));
+  });
+  updateGrid();
+  scheduleSave(false);
+}
+
+// ---------- Tap for coordinates (Static mode) ----------
+function showTapDot(svg, ux, uy){
+  const old = svg.querySelector('.tap-dot');
+  if(old) old.remove();
+  const vb = svg.viewBox && svg.viewBox.baseVal;
+  const r = (vb && vb.width > 0) ? vb.width / 60 : 3;
+  const dot = document.createElementNS('http://www.w3.org/2000/svg','circle');
+  dot.setAttribute('class', 'tap-dot');
+  dot.setAttribute('cx', ux);
+  dot.setAttribute('cy', uy);
+  dot.setAttribute('r', r);
+  dot.setAttribute('fill', 'rgba(255,0,128,0.85)');
+  dot.setAttribute('stroke', 'white');
+  dot.setAttribute('stroke-width', r / 4);
+  dot.setAttribute('pointer-events', 'none');
+  svg.appendChild(dot);
+  setTimeout(()=>dot.remove(), 1500);
+}
+function handlePreviewTap(e){
+  if(liveFrame || Date.now() < suppressTapUntil) return;
+  const rootSvg = staticContainer.querySelector('svg');
+  if(!rootSvg) return;
+  const hit = e.composedPath()[0];
+  if(!hit || !hit.closest || !hit.closest('svg')) return;
+  const ctm = rootSvg.getScreenCTM();
+  if(!ctm) return;
+  const pt = rootSvg.createSVGPoint();
+  pt.x = e.clientX;
+  pt.y = e.clientY;
+  const p = pt.matrixTransform(ctm.inverse());
+  const rx = Math.round(p.x);
+  const ry = Math.round(p.y);
+  const snippet = `x="${rx}" y="${ry}"`;
+  showTapDot(rootSvg, p.x, p.y);
+  try{ navigator.clipboard.writeText(snippet).catch(()=>{}); }catch(_){}
+  showToast(`x: ${rx}, y: ${ry} (copied)`);
+}
+
+// ---------- Files ----------
+function syncEmptyState(){
+  state.activeFileId = null;
+  lastCursor = { fileId:null, start:0, end:0 };
+  dom.activeFileName.textContent = '(no file)';
+  dom.codeTextarea.value = '';
+  dom.codeTextarea.disabled = true;
+  dom.wrapSvgBtn.disabled = true;
+  updateGutterAndHighlight();
+  updateUndoBtns();
+  buildPalette();
+  if(state.activeView === 'preview') renderPreview();
+}
+function renderFileList(){
+  dom.fileList.innerHTML = '';
+  const files = Object.values(state.nodes).sort((a,b)=>a.name.localeCompare(b.name));
+  if(files.length === 0){
+    dom.fileList.innerHTML = '<div style="padding:16px;color:var(--text-muted);font-size:13px;text-align:center;">No files yet</div>';
+    return;
+  }
+  for(const f of files){
+    const ext = getFileExt(f.name);
+    const icon = ext === 'css' ? '🎨' : ext === 'js' ? '⚡' : '📐';
+    const row = document.createElement('div');
+    row.className = 'file-row' + (f.id===state.activeFileId ? ' active' : '');
+    const main = document.createElement('button');
+    main.type = 'button';
+    main.className = 'file-item-btn';
+    main.innerHTML = `<span>${icon}</span><span class="file-label">${escapeHtml(f.name)}</span>`;
+    main.addEventListener('click', ()=>{ selectFile(f.id); closeDrawer(); });
+    const menu = document.createElement('button');
+    menu.type = 'button';
+    menu.className = 'icon-btn';
+    menu.textContent = '⋯';
+    menu.addEventListener('click', e=>{ e.stopPropagation(); openFileActions(f.id); });
+    row.appendChild(main); row.appendChild(menu);
+    dom.fileList.appendChild(row);
+  }
+}
+function selectFile(id){
+  const f = state.nodes[id]; if(!f) return;
+  state.activeFileId = id;
+  dom.codeTextarea.disabled = false;
+  dom.wrapSvgBtn.disabled = getFileExt(f.name) !== 'svg';
+  dom.activeFileName.textContent = f.name;
+  dom.codeTextarea.value = f.content || '';
+  dom.codeTextarea.scrollTop = 0;
+  dom.codeTextarea.scrollLeft = 0;
+  if(!undoStacks[id]) undoStacks[id] = {past:[f.content||''], future:[]};
+  lastCursor = { fileId: null, start: 0, end: 0 };
+  updateGutterAndHighlight();
+  syncScroll();
+  updateUndoBtns();
+  buildPalette();
+  renderFileList();
+  if(state.activeView === 'preview') renderPreview();
+  scheduleSave(false);
+}
+
+// ---------- Palette ----------
+function buildPalette(){
+  dom.paletteBar.innerHTML = '';
+  const f = getActiveFile();
+  if(!f) return;
+  const ext = getFileExt(f.name);
+
+  if(ext === 'js'){
+    for(const p of JS_PALETTE){
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'pal-btn' + (p.shape?' shape':'');
+      btn.textContent = p.label;
+      btn.addEventListener('pointerdown', e=>{
+        e.preventDefault();
+        insertAtCursor(p.value);
+      });
+      dom.paletteBar.appendChild(btn);
+    }
+    return;
+  }
+
+  if(ext === 'css'){
+    const colorChip = document.createElement('label');
+    colorChip.className = 'pal-btn color-chip';
+    colorChip.style.background = state.currentFill;
+    colorChip.innerHTML = '<span class="color-chip-label">Color</span>';
+    const colorInput = document.createElement('input');
+    colorInput.type = 'color';
+    colorInput.value = state.currentFill;
+    colorInput.className = 'color-input-hidden';
+    colorChip.appendChild(colorInput);
+    colorInput.addEventListener('change', (e) => {
+      state.currentFill = e.target.value;
+      colorChip.style.background = state.currentFill;
+      insertAtCursor(e.target.value);
+      scheduleSave(false);
+    });
+    dom.paletteBar.appendChild(colorChip);
+
+    for(const p of CSS_PALETTE){
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'pal-btn' + (p.shape?' shape':'');
+      btn.textContent = p.label;
+      btn.addEventListener('pointerdown', e=>{
+        e.preventDefault();
+        insertAtCursor(expandSnippet(p.value));
+      });
+      dom.paletteBar.appendChild(btn);
+    }
+    return;
+  }
+
+  const fillChip = document.createElement('label');
+  fillChip.className = 'pal-btn color-chip';
+  fillChip.style.background = state.currentFill;
+  fillChip.innerHTML = '<span class="color-chip-label">Fill</span>';
+  const fillInput = document.createElement('input');
+  fillInput.type = 'color';
+  fillInput.value = state.currentFill;
+  fillInput.className = 'color-input-hidden';
+  fillChip.appendChild(fillInput);
+  fillInput.addEventListener('input', (e) => {
+    state.currentFill = e.target.value;
+    fillChip.style.background = state.currentFill;
+    scheduleSave(false);
+  });
+  dom.paletteBar.appendChild(fillChip);
+
+  const strokeChip = document.createElement('label');
+  strokeChip.className = 'pal-btn color-chip';
+  strokeChip.style.boxShadow = `inset 0 0 0 4px ${state.currentStroke}`;
+  strokeChip.innerHTML = '<span class="color-chip-label" style="color:var(--text);text-shadow:0 1px 2px rgba(255,255,255,0.4);">Strk</span>';
+  const strokeInput = document.createElement('input');
+  strokeInput.type = 'color';
+  strokeInput.value = state.currentStroke;
+  strokeInput.className = 'color-input-hidden';
+  strokeChip.appendChild(strokeInput);
+  strokeInput.addEventListener('input', (e) => {
+    state.currentStroke = e.target.value;
+    strokeChip.style.boxShadow = `inset 0 0 0 4px ${state.currentStroke}`;
+    scheduleSave(false);
+  });
+  dom.paletteBar.appendChild(strokeChip);
+
+  for(const p of SVG_PALETTE){
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'pal-btn' + (p.shape?' shape':'');
+    btn.textContent = p.label;
+    btn.addEventListener('pointerdown', e => {
+      e.preventDefault();
+      insertAtCursor(expandSnippet(p.value));
+    });
+    dom.paletteBar.appendChild(btn);
+  }
+}
+function positionPalette(){
+  if(state.activeView !== 'code'){
+    dom.paletteBar.classList.remove('visible');
+    return;
+  }
+  const vv = window.visualViewport;
+  const off = vv ? Math.max(0, window.innerHeight - (vv.height + vv.offsetTop)) : 0;
+  dom.paletteBar.style.bottom = off + 'px';
+  dom.paletteBar.classList.add('visible');
+  const padBottom = Math.round(off + 60) + 'px';
+  dom.codeTextarea.style.paddingBottom = padBottom;
+  dom.highlightPre.style.paddingBottom = padBottom;
+}
+
+// ---------- View ----------
+function setView(view){
+  state.activeView = view;
+  const isCode = view === 'code';
+  dom.tabCodeBtn.setAttribute('aria-selected', String(isCode));
+  dom.tabPreviewBtn.setAttribute('aria-selected', String(!isCode));
+  dom.codePane.classList.toggle('active', isCode);
+  dom.previewPane.classList.toggle('active', !isCode);
+  if(isCode){ destroyLiveFrame(); }
+  else { dom.codeTextarea.blur(); renderPreview(); }
+  positionPalette();
+  scheduleSave(false);
+}
+
+// ---------- Drawer & Modals ----------
+function openDrawer(){ renderFileList(); dom.drawerBackdrop.classList.add('open'); dom.fileDrawer.classList.add('open'); }
+function closeDrawer(){ dom.drawerBackdrop.classList.remove('open'); dom.fileDrawer.classList.remove('open'); }
+function closeModal(){ dom.modalBackdrop.classList.remove('open'); dom.modalCard.innerHTML=''; }
+
+function showInputModal({title, placeholder, initial='', onSubmit}){
+  dom.modalCard.innerHTML = `
+    <h3 class="modal-title">${escapeHtml(title)}</h3>
+    <input id="modalInput" class="field-input" type="text" value="${escapeHtml(initial)}" placeholder="${escapeHtml(placeholder)}" autocorrect="off" autocapitalize="off" spellcheck="false" autocomplete="off" />
+    <div id="modalErr" class="modal-error"></div>
+    <div class="modal-footer">
+      <button id="modalCancel" class="pill-btn" type="button">Cancel</button>
+      <button id="modalConfirm" class="pill-btn primary" type="button">OK</button>
+    </div>`;
+  dom.modalBackdrop.classList.add('open');
+  const inp = $('modalInput'); inp.focus(); inp.select();
+  const submit = ()=>{
+    const err = onSubmit(inp.value);
+    if(err){ $('modalErr').textContent = err; inp.focus(); return; }
+    closeModal();
+  };
+  $('modalCancel').addEventListener('click', closeModal);
+  $('modalConfirm').addEventListener('click', submit);
+  inp.addEventListener('keydown', e=>{ if(e.key==='Enter'){ e.preventDefault(); submit(); }});
+}
+function showConfirmModal({title, message, confirmText='Delete', onConfirm}){
+  dom.modalCard.innerHTML = `
+    <h3 class="modal-title">${escapeHtml(title)}</h3>
+    <p class="modal-desc">${escapeHtml(message)}</p>
+    <div class="modal-footer">
+      <button id="modalCancel" class="pill-btn" type="button">Cancel</button>
+      <button id="modalConfirm" class="pill-btn danger" type="button">${escapeHtml(confirmText)}</button>
+    </div>`;
+  dom.modalBackdrop.classList.add('open');
+  $('modalCancel').addEventListener('click', closeModal);
+  $('modalConfirm').addEventListener('click', ()=>{ onConfirm(); closeModal(); });
+}
+function validateName(raw, excludeId=null){
+  const name = (raw||'').trim();
+  if(!name) return 'Name cannot be empty';
+  if(name==='.'||name==='..') return 'Invalid name';
+  if(/[\\/:*?"<>|]/.test(name)) return 'Invalid characters';
+  if(!/\.(svg|css|js)$/i.test(name)) return 'Must end with .svg, .css, or .js';
+  const dup = Object.values(state.nodes).some(f=>f.id!==excludeId && f.name.toLowerCase()===name.toLowerCase());
+  if(dup) return 'Name already exists';
+  return null;
+}
+function openFileActions(id){
+  const f = state.nodes[id]; if(!f) return;
+  dom.modalCard.innerHTML = `
+    <h3 class="modal-title">${escapeHtml(f.name)}</h3>
+    <div class="sheet-list">
+      <button id="actRename" class="sheet-option" type="button">Rename</button>
+      <button id="actDelete" class="sheet-option danger" type="button">Delete</button>
+    </div>
+    <div class="modal-footer"><button id="modalCancel" class="pill-btn" type="button">Close</button></div>`;
+  dom.modalBackdrop.classList.add('open');
+  $('modalCancel').addEventListener('click', closeModal);
+  $('actRename').addEventListener('click', ()=>{
+    closeModal();
+    showInputModal({
+      title:'Rename file', placeholder:'name.svg', initial:f.name,
+      onSubmit:(v)=>{
+        let name = (v||'').trim();
+        if(name && !/\.(svg|css|js)$/i.test(name)) name += '.svg';
+        const err = validateName(name, f.id);
+        if(err) return err;
+        f.name = name;
+        if(state.activeFileId === f.id){
+          dom.activeFileName.textContent = f.name;
+          dom.wrapSvgBtn.disabled = getFileExt(f.name) !== 'svg';
+          buildPalette();
+          updateGutterAndHighlight();
+        }
+        if(state.activeView === 'preview') renderPreview();
+        renderFileList(); scheduleSave(false); showToast('Renamed');
+        return null;
+      }
+    });
+  });
+  $('actDelete').addEventListener('click', ()=>{
+    closeModal();
+    showConfirmModal({
+      title:'Delete file',
+      message:`Delete "${f.name}"? This can't be undone.`,
+      onConfirm:()=>{
+        delete state.nodes[id]; delete undoStacks[id];
+        if(state.activeFileId === id){
+          const next = Object.values(state.nodes)[0];
+          if(next) selectFile(next.id);
+          else syncEmptyState();
+        } else if(state.activeView === 'preview'){
+          renderPreview();
+        }
+        renderFileList(); scheduleSave(false); showToast('Deleted');
+      }
+    });
+  });
+}
+
+// ---------- Export & Menu ----------
+async function copyCode(){
+  const f = getActiveFile(); if(!f) return;
+  try{
+    await navigator.clipboard.writeText(f.content || '');
+    showToast('Code copied');
+  }catch(_){
+    showToast('Copy failed');
+  }
+}
+async function shareOrDownload(blob, filename, mime){
+  if(navigator.share && navigator.canShare){
+    try{
+      const file = new File([blob], filename, { type: mime });
+      if(navigator.canShare({ files: [file] })){
+        await navigator.share({ files: [file], title: filename });
+        return true;
+      }
+    }catch(err){
+      if(err && err.name === 'AbortError') return false;
+    }
+  }
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url), 1500);
+  return true;
+}
+function hasLinkedAssets(f){
+  const s = f.content || '';
+  const hasCss = [...s.matchAll(/href\s*=\s*["']([^"']+)["']/gi)].some(m => findCssFile(m[1]));
+  const hasJs = [...s.matchAll(/(?:xlink:href|href|src)\s*=\s*["']([^"']+)["']/gi)].some(m => findJsFile(m[1]));
+  return { hasCss, hasJs, hasAnyJs: hasJs || hasJsContent(s) };
+}
+function chooseSvgExport(){
+  const f = getActiveFile(); if(!f) return;
+  const { hasCss, hasJs, hasAnyJs } = hasLinkedAssets(f);
+  if(!hasCss && !hasAnyJs){ exportSVG('raw'); return; }
+  dom.modalCard.innerHTML = `
+    <h3 class="modal-title">Export .svg</h3>
+    <div class="sheet-list">
+      <button id="expRaw" class="sheet-option" type="button">Raw SVG (as written)</button>
+      ${(hasCss || hasJs) ? '<button id="expBundle" class="sheet-option" type="button">Standalone SVG (embed CSS/JS)</button>' : ''}
+      ${hasAnyJs ? '<button id="expSnap" class="sheet-option" type="button">Static snapshot (freeze JS output)</button>' : ''}
+    </div>
+    <div class="modal-footer"><button id="modalCancel" class="pill-btn" type="button">Cancel</button></div>`;
+  dom.modalBackdrop.classList.add('open');
+  $('modalCancel').addEventListener('click', closeModal);
+  $('expRaw').addEventListener('click', ()=>{ closeModal(); exportSVG('raw'); });
+  if($('expBundle')) $('expBundle').addEventListener('click', ()=>{ closeModal(); exportSVG('bundle'); });
+  if($('expSnap')) $('expSnap').addEventListener('click', ()=>{ closeModal(); exportSVG('snapshot'); });
+}
+async function exportSVG(mode){
+  const f = getActiveFile(); if(!f){ showToast('No file'); return; }
+  let code = f.content || '';
+  if(mode === 'bundle'){
+    code = preprocessSvg(code, { inlineCss:true, inlineJs:true, forHtml:false });
+  } else if(mode === 'snapshot'){
+    code = await captureRenderedSvg(f);
+  }
+  const blob = new Blob([code], { type: 'image/svg+xml;charset=utf-8' });
+  if(await shareOrDownload(blob, f.name, 'image/svg+xml')) showToast('SVG exported');
+}
+
+function clampDims(w, h){
+  let rw = Math.max(1, Math.round(w));
+  let rh = Math.max(1, Math.round(h));
+  const maxD = Math.max(rw, rh);
+  if(maxD > MAX_PNG_DIM){
+    const s = MAX_PNG_DIM / maxD;
+    rw = Math.max(1, Math.round(rw * s));
+    rh = Math.max(1, Math.round(rh * s));
+  }
+  return { w: rw, h: rh };
+}
+
+function openPngExportModal(){
+  const f = getActiveFile(); if(!f){ showToast('No file'); return; }
+  const { vw, vh } = extractSvgDims(f.content || '');
+  const aspect = vh / vw;
+  const presets = [
+    { label:'1x', ...clampDims(vw, vh) },
+    { label:'2x', ...clampDims(vw * 2, vh * 2) },
+    { label:'4x', ...clampDims(vw * 4, vh * 4) },
+    { label:'1080px', ...clampDims(vw >= vh ? 1080 : 1080 / aspect, vh >= vw ? 1080 : 1080 * aspect) },
+    { label:'2048px', ...clampDims(vw >= vh ? 2048 : 2048 / aspect, vh >= vw ? 2048 : 2048 * aspect) },
+    { label:'4096px', ...clampDims(vw >= vh ? 4096 : 4096 / aspect, vh >= vw ? 4096 : 4096 * aspect) },
+  ];
+  const presetHtml = presets.map(p =>
+    `<button class="res-btn" type="button" data-w="${p.w}" data-h="${p.h}">
+      <span class="res-btn-main">${p.label}</span>
+      <span class="res-btn-sub">${p.w} × ${p.h}</span>
+    </button>`
+  ).join('');
+  const bg = state.pngBg || 'transparent';
+  const liveNote = (state.jsEnabled && hasJsContent(preprocessSvg(f.content || '', { inlineCss:false, inlineJs:true })))
+    ? ' · Captures live JS output' : '';
+
+  dom.modalCard.innerHTML = `
+    <h3 class="modal-title">Export .png</h3>
+    <p class="modal-desc">Base: ${Math.round(vw)} × ${Math.round(vh)}${liveNote}</p>
+    <div class="field-label">Background</div>
+    <div class="segmented tri" id="pngBgSeg">
+      <button class="seg-btn" type="button" data-pbg="transparent" aria-selected="${bg==='transparent'}">Clear</button>
+      <button class="seg-btn" type="button" data-pbg="white" aria-selected="${bg==='white'}">White</button>
+      <button class="seg-btn" type="button" data-pbg="dark" aria-selected="${bg==='dark'}">Dark</button>
+    </div>
+    <div class="field-label">Resolution</div>
+    <div class="res-grid">${presetHtml}</div>
+    <div class="custom-res-row">
+      <input id="customWidthInp" class="field-input" type="number" min="16" max="${MAX_PNG_DIM}" inputmode="numeric" placeholder="Custom width (px)" />
+      <button id="customExportBtn" class="pill-btn primary" type="button">Export</button>
+    </div>
+    <div id="pngModalErr" class="modal-error"></div>
+    <div class="modal-footer"><button id="modalCancel" class="pill-btn" type="button">Cancel</button></div>`;
+
+  dom.modalBackdrop.classList.add('open');
+  $('modalCancel').addEventListener('click', closeModal);
+
+  dom.modalCard.querySelectorAll('[data-pbg]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.pngBg = btn.getAttribute('data-pbg');
+      dom.modalCard.querySelectorAll('[data-pbg]').forEach(b => b.setAttribute('aria-selected', String(b === btn)));
+      scheduleSave(false);
+    });
+  });
+
+  dom.modalCard.querySelectorAll('.res-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const w = Number(btn.getAttribute('data-w'));
+      const h = Number(btn.getAttribute('data-h'));
+      closeModal();
+      exportPNG(w, h, state.pngBg || 'transparent');
+    });
+  });
+
+  $('customExportBtn').addEventListener('click', () => {
+    const rawW = parseInt($('customWidthInp').value, 10);
+    if(!Number.isFinite(rawW) || rawW < 16 || rawW > MAX_PNG_DIM){
+      $('pngModalErr').textContent = `Enter width between 16 and ${MAX_PNG_DIM}`;
+      return;
+    }
+    const { w, h } = clampDims(rawW, rawW * aspect);
+    closeModal();
+    exportPNG(w, h, state.pngBg || 'transparent');
+  });
+}
+
+async function exportPNG(targetW, targetH, bgMode = 'transparent'){
+  const f = getActiveFile(); if(!f){ showToast('No file'); return; }
+  let content = await captureRenderedSvg(f);
+  try{
+    const doc = new DOMParser().parseFromString(content, 'image/svg+xml');
+    if(doc.querySelector('parsererror')){ showToast('Invalid SVG syntax'); return; }
+    const svgEl = doc.querySelector('svg');
+    if(!svgEl){ showToast('Invalid SVG'); return; }
+    if(!svgEl.getAttribute('viewBox')){
+      const wA = parsePxAttr(svgEl.getAttribute('width')) || 200;
+      const hA = parsePxAttr(svgEl.getAttribute('height')) || 200;
+      svgEl.setAttribute('viewBox', `0 0 ${wA} ${hA}`);
+    }
+    if(!svgEl.getAttribute('xmlns')) svgEl.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+    svgEl.setAttribute('width', String(targetW));
+    svgEl.setAttribute('height', String(targetH));
+    content = new XMLSerializer().serializeToString(svgEl);
+  }catch(_){
+    showToast('Invalid SVG'); return;
+  }
+  const dataUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(content);
+  const img = new Image();
+  img.onload = async () => {
+    try{
+      const canvas = document.createElement('canvas');
+      canvas.width = targetW; canvas.height = targetH;
+      const ctx = canvas.getContext('2d');
+      if(bgMode === 'white'){ ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, targetW, targetH); }
+      else if(bgMode === 'dark'){ ctx.fillStyle = '#0d1117'; ctx.fillRect(0, 0, targetW, targetH); }
+      ctx.drawImage(img, 0, 0, targetW, targetH);
+      const pngBlob = await new Promise(res => canvas.toBlob(res, 'image/png'));
+      if(!pngBlob){ showToast('PNG export failed'); return; }
+      const outName = f.name.replace(/\.svg$/i, '') + `-${targetW}x${targetH}.png`;
+      if(await shareOrDownload(pngBlob, outName, 'image/png')){
+        showToast(`PNG exported (${targetW}×${targetH})`);
+      }
+    }catch(_){ showToast('PNG export failed'); }
+  };
+  img.onerror = () => { showToast('PNG export failed'); };
+  img.src = dataUrl;
+}
+
+function insertAssetLink(assetName, ext){
+  const f = getActiveFile();
+  if(!f) return;
+  const ta = dom.codeTextarea;
+  const val = ta.value;
+  const re = ext === 'css'
+    ? /href\s*=\s*["']([^"']+)["']/gi
+    : /(?:xlink:href|href|src)\s*=\s*["']([^"']+)["']/gi;
+  const alreadyLinked = [...val.matchAll(re)].some(m => {
+    const node = findLinkedFile(m[1], ext);
+    return node && node.name.toLowerCase() === assetName.toLowerCase();
+  });
+  if(alreadyLinked){
+    showToast(`${assetName} already linked`);
+    return;
+  }
+  if(ext === 'css'){
+    const link = `\n  <link rel="stylesheet" href="./${assetName}" />`;
+    const openSvg = val.match(/<svg\b[^>]*>/i);
+    if(openSvg){
+      const pos = openSvg.index + openSvg[0].length;
+      ta.value = val.slice(0, pos) + link + val.slice(pos);
+      ta.selectionStart = ta.selectionEnd = pos + link.length;
+    } else {
+      ta.value = val + link + '\n';
+    }
+  } else {
+    const link = `  <script href="./${assetName}">${END_SCRIPT}\n`;
+    const closeIdx = val.lastIndexOf('</svg>');
+    if(closeIdx >= 0){
+      ta.value = val.slice(0, closeIdx) + link + val.slice(closeIdx);
+      ta.selectionStart = ta.selectionEnd = closeIdx + link.length;
+    } else {
+      ta.value = val + '\n' + link;
+    }
+  }
+  onMutated(true);
+  syncScroll();
+  showToast(`Linked ${assetName}`);
+}
+
+function openLinkAssetModal(ext){
+  const files = Object.values(state.nodes)
+    .filter(n => getFileExt(n.name) === ext)
+    .sort((a,b)=>a.name.localeCompare(b.name));
+  if(files.length === 0){
+    showToast(`No .${ext} files yet. Create one first.`);
+    return;
+  }
+  const icon = ext === 'css' ? '🎨' : '⚡';
+  const desc = ext === 'css'
+    ? 'Adds &lt;link rel="stylesheet" href="./name.css" /&gt; inside &lt;svg&gt;'
+    : 'Adds &lt;script href="./name.js"&gt;&lt;/script&gt; before &lt;/svg&gt;';
+  const list = files
+    .map(f => `<button class="sheet-option" type="button" data-asset="${escapeHtml(f.name)}">${icon} ${escapeHtml(f.name)}</button>`)
+    .join('');
+  dom.modalCard.innerHTML = `
+    <h3 class="modal-title">Link ${ext.toUpperCase()} file</h3>
+    <p class="modal-desc">${desc}</p>
+    <div class="sheet-list">${list}</div>
+    <div class="modal-footer"><button id="modalCancel" class="pill-btn" type="button">Cancel</button></div>`;
+  dom.modalBackdrop.classList.add('open');
+  $('modalCancel').addEventListener('click', closeModal);
+  dom.modalCard.querySelectorAll('[data-asset]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const name = btn.getAttribute('data-asset');
+      closeModal();
+      insertAssetLink(name, ext);
+    });
+  });
+}
+
+function openMenu(){
+  const f = getActiveFile();
+  if(!f){ showToast('No file selected'); return; }
+  const ext = getFileExt(f.name);
+  let items = '';
+  if(ext === 'svg'){
+    items = `
+      <button id="actCopy" class="sheet-option" type="button">📋 Copy SVG code</button>
+      <button id="actExportSvg" class="sheet-option" type="button">⬇ Export .svg</button>
+      <button id="actExportPng" class="sheet-option" type="button">🖼 Export .png</button>
+      <button id="actLinkCss" class="sheet-option" type="button">🎨 Link CSS file...</button>
+      <button id="actLinkJs" class="sheet-option" type="button">⚡ Link JS file...</button>
+    `;
+  } else {
+    items = `
+      <button id="actCopy" class="sheet-option" type="button">📋 Copy ${ext.toUpperCase()} code</button>
+    `;
+  }
+  dom.modalCard.innerHTML = `
+    <h3 class="modal-title">Actions</h3>
+    <div class="sheet-list">${items}</div>
+    <div class="modal-footer"><button id="modalCancel" class="pill-btn" type="button">Close</button></div>`;
+  dom.modalBackdrop.classList.add('open');
+  $('modalCancel').addEventListener('click', closeModal);
+  $('actCopy').addEventListener('click', ()=>{ closeModal(); copyCode(); });
+  if($('actExportSvg')) $('actExportSvg').addEventListener('click', ()=>{ closeModal(); chooseSvgExport(); });
+  if($('actExportPng')) $('actExportPng').addEventListener('click', ()=>{ closeModal(); openPngExportModal(); });
+  if($('actLinkCss')) $('actLinkCss').addEventListener('click', ()=>{ closeModal(); openLinkAssetModal('css'); });
+  if($('actLinkJs')) $('actLinkJs').addEventListener('click', ()=>{ closeModal(); openLinkAssetModal('js'); });
+}
+
+// ---------- Theme & Toast ----------
+function applyTheme(t){
+  state.theme = t === 'light' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', state.theme);
+  const m = document.querySelector('meta[name="theme-color"]');
+  if(m) m.setAttribute('content', state.theme==='light'?'#ffffff':'#0d1117');
+}
+function showToast(msg){
+  dom.toast.textContent = msg;
+  dom.toast.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>dom.toast.classList.remove('show'), 1800);
+}
+
+// ---------- Auto close tag ----------
+function autoCloseTag(){
+  const f = getActiveFile(), ta = dom.codeTextarea;
+  if(!f || getFileExt(f.name) !== 'svg') return;
+  const pos = ta.selectionStart, val = ta.value;
+  const m = val.slice(0,pos).match(/<([A-Za-z][\w:-]*)(\s[^<>]*)?>$/);
+  if(!m || m[0].endsWith('/>')) return;
+  const tag = m[1];
+  const opens = (val.match(new RegExp('<'+tag+'(?=[\\s>])[^<>]*>','g')) || []).filter(x=>!x.endsWith('/>')).length;
+  const closes = (val.match(new RegExp('</'+tag+'\\s*>','g')) || []).length;
+  if(opens <= closes) return;
+  ta.value = val.slice(0,pos) + '</' + tag + '>' + val.slice(pos);
+  ta.selectionStart = ta.selectionEnd = pos;
+}
+
+// ---------- Import ----------
+async function importFiles(list){
+  if(!list || list.length === 0) return;
+  let last = null, imported = 0, skipped = 0;
+  for(const file of list){
+    const m = file.name.match(/^(.*)\.(svg|css|js)$/i);
+    if(!m){ skipped++; continue; }
+    const base = m[1].replace(/[\\/:*?"<>|]/g,'_') || 'file';
+    let name = base + '.' + m[2].toLowerCase(), n = 2;
+    while(validateName(name)) name = base + '-' + (n++) + '.' + m[2].toLowerCase();
+    try{
+      const id = genId();
+      state.nodes[id] = { id, name, content: (await file.text()).replace(/\r\n?/g,'\n') };
+      last = id;
+      imported++;
+    }catch(_){ skipped++; }
+  }
+  renderFileList();
+  if(last){ closeDrawer(); selectFile(last); }
+  if(skipped && imported) showToast(`Imported ${imported}, skipped ${skipped}`);
+  else if(skipped) showToast('Skipped (only .svg / .css / .js)');
+  else showToast('Imported');
+}
+
+// ---------- Pinch zoom & drag guard ----------
+function wirePinch(){
+  let startDist = 0, startZoom = 1, pinching = false;
+  let touchX = 0, touchY = 0;
+  const dist = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+  const stage = dom.previewStage;
+
+  stage.addEventListener('touchstart', e=>{
+    if(e.touches.length === 1){
+      touchX = e.touches[0].clientX;
+      touchY = e.touches[0].clientY;
+    } else if(e.touches.length === 2){
+      startDist = dist(e.touches);
+      startZoom = state.zoom;
+      pinching = true;
+    }
+  }, {passive:true});
+
+  stage.addEventListener('touchmove', e=>{
+    if(e.touches.length === 1 && !pinching){
+      if(Math.hypot(e.touches[0].clientX - touchX, e.touches[0].clientY - touchY) > 8){
+        suppressTapUntil = Date.now() + 300;
+      }
+      return;
+    }
+    if(e.touches.length !== 2 || !startDist) return;
+    e.preventDefault();
+    setZoom(startZoom * dist(e.touches) / startDist, { live: true });
+  }, {passive:false});
+
+  const endPinch = e => {
+    if(pinching && e.touches.length < 2){
+      pinching = false;
+      startDist = 0;
+      suppressTapUntil = Date.now() + 350;
+      updateGrid();
+      scheduleSave(false);
+    }
+  };
+  stage.addEventListener('touchend', endPinch);
+  stage.addEventListener('touchcancel', endPinch);
+}
+
+// ---------- Events ----------
+function wireEvents(){
+  initPreviewHosts();
+  wirePinch();
+
+  window.addEventListener('message', e => {
+    const d = e.data;
+    if(!d || !d.__psvg) return;
+    if(d.type === 'snapshot' && d.reqId && snapshotWaiters[d.reqId]){
+      const fn = snapshotWaiters[d.reqId];
+      delete snapshotWaiters[d.reqId];
+      fn(d.svg);
+      return;
+    }
+    if(liveFrame && e.source === liveFrame.contentWindow && d.__psvg === liveFrameToken && d.type === 'log'){
+      appendConsole(d.level, d.text);
+    }
+  });
+
+  dom.consoleClearBtn.addEventListener('click', clearConsole);
+  $('importBtn').addEventListener('click', ()=>$('importInput').click());
+  $('importInput').addEventListener('change', async e=>{
+    await importFiles([...e.target.files]);
+    e.target.value = '';
+  });
+  dom.openDrawerBtn.addEventListener('click', openDrawer);
+  dom.closeDrawerBtn.addEventListener('click', closeDrawer);
+  dom.drawerBackdrop.addEventListener('click', closeDrawer);
+  dom.modalBackdrop.addEventListener('click', e=>{
+    if(e.target === dom.modalBackdrop) closeModal();
+  });
+  document.addEventListener('keydown', e=>{
+    if(e.key === 'Escape'){
+      if(dom.modalBackdrop.classList.contains('open')) closeModal();
+      else if(dom.fileDrawer.classList.contains('open')) closeDrawer();
+    }
+  });
+  dom.menuBtn.addEventListener('click', openMenu);
+
+  dom.newFileBtn.addEventListener('click', ()=>{
+    showInputModal({
+      title:'New file (.svg, .css, .js)', placeholder:'logo.svg', initial:'',
+      onSubmit:(v)=>{
+        let name = (v||'').trim();
+        if(name && !/\.(svg|css|js)$/i.test(name)) name += '.svg';
+        const err = validateName(name);
+        if(err) return err;
+        const ext = getFileExt(name);
+        const id = genId();
+        const content = ext === 'css'
+          ? '/* New stylesheet */\n.box {\n  fill: #38bdf8;\n}\n'
+          : ext === 'js'
+          ? '// Script for linked SVG\nconst svg = document.querySelector("svg");\n'
+          : '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">\n  <rect x="20" y="20" width="160" height="160" fill="#38bdf8" />\n</svg>\n';
+        state.nodes[id] = { id, name, content };
+        closeDrawer(); selectFile(id);
+        showToast('Created');
+        return null;
+      }
+    });
+  });
+
+  dom.tabCodeBtn.addEventListener('click', ()=>setView('code'));
+  dom.tabPreviewBtn.addEventListener('click', ()=>setView('preview'));
+  dom.undoBtn.addEventListener('click', doUndo);
+  dom.redoBtn.addEventListener('click', doRedo);
+  dom.themeToggleBtn.addEventListener('click', ()=>{
+    applyTheme(state.theme==='dark'?'light':'dark');
+    updateGrid();
+    scheduleSave(false);
+  });
+  dom.wrapSvgBtn.addEventListener('click', ()=>{
+    const f = getActiveFile();
+    if(!f || getFileExt(f.name) !== 'svg') return;
+    const ta = dom.codeTextarea;
+    const cur = ta.value;
+    if(/<svg[\s>]/i.test(cur)){ showToast('Already has <svg>'); return; }
+    ta.value = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">\n' + cur + '\n</svg>';
+    onMutated(true);
+    showToast('Wrapped in <svg>');
+  });
+
+  dom.codeTextarea.addEventListener('input', e=>{
+    if(/^insert(Text|CompositionText)$/.test(e.inputType) && (e.data || '').endsWith('>')) autoCloseTag();
+    onMutated(true);
+  });
+  dom.codeTextarea.addEventListener('scroll', syncScroll, {passive:true});
+  dom.codeTextarea.addEventListener('blur', ()=>{
+    const f = getActiveFile();
+    if(f){
+      lastCursor = {
+        fileId: f.id,
+        start: dom.codeTextarea.selectionStart,
+        end: dom.codeTextarea.selectionEnd
+      };
+    }
+  });
+
+  dom.codeTextarea.addEventListener('keydown', e=>{
+    if(e.key !== 'Enter') return;
+    const ta = dom.codeTextarea;
+    const start = ta.selectionStart, end = ta.selectionEnd;
+    const val = ta.value;
+    const lineStart = val.lastIndexOf('\n', start-1) + 1;
+    const curLine = val.slice(lineStart, start);
+    const indentMatch = curLine.match(/^[ \t]*/);
+    const baseIndent = indentMatch ? indentMatch[0] : '';
+    const cb = val[start-1] || '';
+    const ca = val[end] || '';
+    if((cb === '>' && ca === '<') || (cb === '{' && ca === '}')){
+      e.preventDefault();
+      const inner = baseIndent + '  ';
+      const ins = `\n${inner}\n${baseIndent}`;
+      ta.value = val.slice(0,start) + ins + val.slice(end);
+      const pos = start + 1 + inner.length;
+      ta.selectionStart = ta.selectionEnd = pos;
+      onMutated(true); syncScroll();
+      return;
+    }
+    e.preventDefault();
+    const extra = (cb === '{') ? '  ' : '';
+    const ins = `\n${baseIndent}${extra}`;
+    ta.value = val.slice(0,start) + ins + val.slice(end);
+    ta.selectionStart = ta.selectionEnd = start + ins.length;
+    onMutated(true); syncScroll();
+  });
+
+  document.querySelectorAll('.bg-btn[data-bg]').forEach(b=>{
+    b.addEventListener('click', ()=>setPreviewBg(b.dataset.bg));
+  });
+  dom.gridToggleBtn.addEventListener('click', ()=>{
+    state.showGrid = !state.showGrid;
+    dom.gridToggleBtn.setAttribute('aria-pressed', String(state.showGrid));
+    updateGrid();
+    scheduleSave(false);
+  });
+  dom.jsToggleBtn.addEventListener('click', ()=>{
+    state.jsEnabled = !state.jsEnabled;
+    dom.jsToggleBtn.setAttribute('aria-pressed', String(state.jsEnabled));
+    renderPreview();
+    scheduleSave(false);
+    showToast(state.jsEnabled ? 'Interactive JS: ON' : 'Interactive JS: OFF (static)');
+  });
+  dom.replayBtn.addEventListener('click', ()=>{
+    renderPreview();
+    showToast('Replayed');
+  });
+  dom.zoomInBtn.addEventListener('click', ()=>setZoom(state.zoom * 1.2));
+  dom.zoomOutBtn.addEventListener('click', ()=>setZoom(state.zoom / 1.2));
+  dom.zoomPctBtn.addEventListener('click', ()=>setZoom(1));
+
+  dom.previewStage.addEventListener('click', handlePreviewTap);
+
+  if(window.visualViewport){
+    window.visualViewport.addEventListener('resize', positionPalette);
+    window.visualViewport.addEventListener('scroll', positionPalette);
+  }
+  dom.codeTextarea.addEventListener('focus', positionPalette);
+  dom.codeTextarea.addEventListener('blur', ()=>setTimeout(positionPalette, 40));
+}
+
+// ---------- Init ----------
+async function init(){
+  wireEvents();
+
+  const saved = await readStorage();
+  if(saved && saved.nodes){
+    state = Object.assign(createDefaultState(), saved);
+    state.nodes = Object.assign({}, saved.nodes);
+    if(!state.currentFill) state.currentFill = '#38bdf8';
+    if(!state.currentStroke) state.currentStroke = '#f85149';
+    if(!Number.isFinite(state.zoom) || state.zoom <= 0) state.zoom = 1;
+    if(typeof state.jsEnabled !== 'boolean') state.jsEnabled = true;
+    if(!state.pngBg) state.pngBg = 'transparent';
+  }
+
+  applyTheme(state.theme);
+  setPreviewBg(state.previewBg || 'dark');
+  dom.zoomPctBtn.textContent = Math.round(state.zoom * 100) + '%';
+  dom.gridToggleBtn.setAttribute('aria-pressed', String(Boolean(state.showGrid)));
+  dom.jsToggleBtn.setAttribute('aria-pressed', String(Boolean(state.jsEnabled)));
+
+  const f = getActiveFile();
+  if(f){
+    dom.codeTextarea.disabled = false;
+    dom.wrapSvgBtn.disabled = getFileExt(f.name) !== 'svg';
+    dom.activeFileName.textContent = f.name;
+    dom.codeTextarea.value = f.content || '';
+    if(!undoStacks[f.id]) undoStacks[f.id] = {past:[f.content||''], future:[]};
+    lastCursor = { fileId: null, start: 0, end: 0 };
+    updateGutterAndHighlight();
+    syncScroll();
+    updateUndoBtns();
+    buildPalette();
+  } else {
+    syncEmptyState();
+  }
+  renderFileList();
+
+  if(state.activeView === 'preview') setView('preview');
+  else positionPalette();
+
+  const flush = ()=>{ clearTimeout(saveTimer); writeStorage(state); };
+  window.addEventListener('pagehide', flush);
+  document.addEventListener('visibilitychange', ()=>{
+    if(document.visibilityState === 'hidden') flush();
+  });
+
+  if('serviceWorker' in navigator){
+    navigator.serviceWorker.register('./sw.js').catch(()=>{});
+  }
+}
+
+init();
+})();
+</script>
+</body>
+</html>
